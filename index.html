@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Commentary AI — The Spreadsheet You Talk To</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #F5F1E6;
+    --ink: #1B2430;
+    --ink2: #232E3D;
+    --ink3: #2E3A4C;
+    --amber: #E8A33D;
+    --green: #3C8B6D;
+    --coral: #C1503C;
+    --gridline: #D8D2C2;
+    --muted: #948C78;
+    --text-on-paper: #2A2620;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  header{
+    padding: 26px 32px;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:10px;
+    border-bottom: 1px solid rgba(245,241,230,0.1);
+  }
+  .brand{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size: 24px;
+    letter-spacing: 0.3px;
+  }
+  .brand small{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight:400;
+    color: var(--amber);
+    letter-spacing: 1px;
+    margin-top: 3px;
+  }
+  .browser-warning{
+    background: rgba(193,80,60,0.18);
+    border: 1px solid rgba(193,80,60,0.4);
+    color: #ffb3a3;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family:'IBM Plex Mono', monospace;
+    display:none;
+  }
+
+  main{ max-width: 1100px; margin: 0 auto; padding: 36px 24px 90px; }
+
+  /* ---------- VOICE PANEL ---------- */
+  .voice-panel{
+    background: var(--ink2);
+    border-radius: 20px;
+    padding: 30px;
+    display:flex;
+    gap: 30px;
+    align-items:center;
+    margin-bottom: 30px;
+    border: 1px solid rgba(245,241,230,0.08);
+    flex-wrap: wrap;
+  }
+  .mic-wrap{ position:relative; flex-shrink:0; width:96px; height:96px; }
+  .mic-ring{
+    position:absolute; inset:0; border-radius:50%;
+    border: 2px solid var(--amber);
+    opacity:0;
+  }
+  .mic-wrap.listening .mic-ring{ animation: ring 1.6s ease-out infinite; }
+  .mic-wrap.listening .mic-ring.r2{ animation-delay: 0.5s; }
+  @keyframes ring{
+    0%{ transform:scale(0.7); opacity:0.7; }
+    100%{ transform:scale(1.5); opacity:0; }
+  }
+  .mic-btn{
+    width:96px; height:96px; border-radius:50%;
+    background: var(--ink3);
+    border: 2px solid rgba(245,241,230,0.15);
+    display:flex; align-items:center; justify-content:center;
+    font-size: 34px;
+    cursor:pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+    position:relative; z-index:2;
+  }
+  .mic-btn:hover{ transform: scale(1.04); }
+  .mic-wrap.listening .mic-btn{ background: var(--amber); }
+
+  .voice-status{ flex:1; min-width:220px; }
+  .mode-label{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size: 19px;
+    margin-bottom: 6px;
+  }
+  .mode-label .dot{ color: var(--amber); }
+  .transcript-tape{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: rgba(245,241,230,0.6);
+    min-height: 20px;
+  }
+  .transcript-tape span.you{ color: var(--amber); }
+
+  .cheatsheet{ display:flex; flex-wrap:wrap; gap:8px; margin-top: 14px; }
+  .chip{
+    background: rgba(245,241,230,0.06);
+    border: 1px solid rgba(245,241,230,0.12);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-family:'IBM Plex Mono', monospace;
+    color: rgba(245,241,230,0.55);
+  }
+
+  /* ---------- TOOLBAR ---------- */
+  .toolbar{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    margin-bottom: 18px;
+  }
+  .toolbar input[type=number]{
+    width: 60px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(245,241,230,0.2);
+    background: var(--ink2);
+    color: var(--paper);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+  .toolbar label{ font-size: 12px; color: rgba(245,241,230,0.5); margin-right:4px; }
+  .btn{
+    background: var(--ink3);
+    color: var(--paper);
+    border: 1px solid rgba(245,241,230,0.15);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-family:'Inter'; font-weight:600; font-size:13px;
+    cursor:pointer;
+    transition: background 0.15s ease;
+  }
+  .btn:hover{ background: #3a4759; }
+  .btn.primary{ background: var(--amber); color: var(--ink); border-color: var(--amber); }
+  .btn.primary:hover{ background: #f0b458; }
+  .btn.danger{ background: transparent; border-color: rgba(193,80,60,0.5); color: #ff9a86; }
+
+  /* ---------- SPREADSHEET ---------- */
+  .sheet-card{
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 4px;
+    overflow-x: auto;
+    margin-bottom: 28px;
+  }
+  table{ border-collapse: collapse; width:100%; font-family:'IBM Plex Mono', monospace; }
+  th, td{
+    border: 1px solid var(--gridline);
+    padding: 0;
+    min-width: 100px;
+    height: 34px;
+  }
+  th.corner{ background: #ECE6D6; min-width: 44px; width:44px; }
+  th.col-letter{
+    background: #ECE6D6;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight:600;
+    text-align:center;
+  }
+  td.row-num{
+    background: #ECE6D6;
+    color: var(--muted);
+    font-size: 12px;
+    text-align:center;
+    width: 44px;
+    min-width:44px;
+    user-select:none;
+  }
+  td.cell{
+    color: var(--text-on-paper);
+    font-size: 13px;
+    padding: 0 8px;
+    outline: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  td.cell:focus{ background: rgba(232,163,61,0.15); box-shadow: inset 0 0 0 2px var(--amber); }
+  td.cell.header-row{ font-weight:700; background: rgba(60,139,109,0.08); }
+  td.cell.voice-filled{ animation: flashFill 0.9s ease; }
+  @keyframes flashFill{
+    0%{ background: rgba(232,163,61,0.55); }
+    100%{ background: transparent; }
+  }
+
+  /* ---------- CHART PANEL ---------- */
+  .chart-card{
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 24px;
+    display:none;
+    color: var(--text-on-paper);
+  }
+  .chart-card h3{
+    font-family:'Fraunces', serif;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .chart-card .insight{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .chart-card canvas{ max-height: 320px; }
+
+  footer{
+    text-align:center;
+    padding: 30px 20px;
+    color: rgba(245,241,230,0.3);
+    font-size: 12px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  @media (max-width:600px){
+    .voice-panel{ flex-direction:column; text-align:center; }
+    .cheatsheet{ justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">DATA COMMENTARY AI<small>// the spreadsheet you talk to</small></div>
+  <div class="browser-warning" id="browserWarning">⚠ Voice needs Chrome. Manual controls still work below.</div>
+</header>
+
+<main>
+
+  <div class="voice-panel">
+    <div class="mic-wrap" id="micWrap">
+      <div class="mic-ring"></div>
+      <div class="mic-ring r2"></div>
+      <button class="mic-btn" id="micBtn">🎙️</button>
+    </div>
+    <div class="voice-status">
+      <div class="mode-label"><span class="dot">●</span> <span id="modeLabel">Idle — tap the mic to start</span></div>
+      <div class="transcript-tape" id="transcriptTape">Say "create table" to begin...</div>
+      <div class="cheatsheet">
+        <span class="chip">"create table 5 rows 3 columns"</span>
+        <span class="chip">"start titles"</span>
+        <span class="chip">"start filling"</span>
+        <span class="chip">"add row"</span>
+        <span class="chip">"stop"</span>
+        <span class="chip">"compare profit and sales"</span>
+        <span class="chip">"go to cell B3"</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label>Rows</label><input type="number" id="rowsInput" value="5" min="1" max="50">
+    <label>Cols</label><input type="number" id="colsInput" value="4" min="1" max="26">
+    <button class="btn primary" id="createBtn">Create table</button>
+    <button class="btn" id="addRowBtn">+ Row</button>
+    <button class="btn" id="addColBtn">+ Column</button>
+    <button class="btn danger" id="clearBtn">Clear all</button>
+  </div>
+
+  <div class="sheet-card">
+    <table id="sheetTable"></table>
+  </div>
+
+  <div class="chart-card" id="chartCard">
+    <h3 id="chartTitle">Chart</h3>
+    <div class="insight" id="chartInsight"></div>
+    <canvas id="chartCanvas"></canvas>
+  </div>
+
+</main>
+
+<script>
+/* ===================== STATE ===================== */
+let grid = []; // grid[row][col] = string
+let numRows = 0, numCols = 0;
+let mode = 'idle'; // idle | title | fill
+let cursor = {r:0, c:0};
+let listening = false;
+let chartInstance = null;
+
+const sheetTable = document.getElementById('sheetTable');
+const modeLabel = document.getElementById('modeLabel');
+const transcriptTape = document.getElementById('transcriptTape');
+const micWrap = document.getElementById('micWrap');
+const micBtn = document.getElementById('micBtn');
+
+/* ===================== UTIL ===================== */
+function colLetter(i){
+  let s = '';
+  i++;
+  while(i > 0){
+    let rem = (i - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    i = Math.floor((i - 1) / 26);
+  }
+  return s;
+}
+
+const wordNums = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+  eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,
+  thirty:30,forty:40,fifty:50};
+
+function extractNumber(text, nearWord){
+  // look for digit near a keyword, else word number
+  const words = text.split(/\s+/);
+  for(let i=0;i<words.length;i++){
+    if(/^\d+$/.test(words[i])) {
+      if(!nearWord) return parseInt(words[i]);
+    }
+  }
+  // simple: first digit sequence in whole text
+  const digitMatch = text.match(/\d+/);
+  if(digitMatch) return parseInt(digitMatch[0]);
+  for(const w of words){
+    if(wordNums[w] !== undefined) return wordNums[w];
+  }
+  return null;
+}
+
+function speak(text){
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05; u.pitch = 1.0;
+    const voices = window.speechSynthesis.getVoices();
+    const pref = voices.find(v => /en-IN|en-GB|en-US/.test(v.lang));
+    if(pref) u.voice = pref;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function setMode(newMode, label){
+  mode = newMode;
+  modeLabel.textContent = label;
+}
+
+function setTranscript(text){
+  transcriptTape.innerHTML = '<span class="you">You:</span> "' + text + '"';
+}
+
+/* ===================== GRID RENDER ===================== */
+function initGrid(rows, cols){
+  numRows = rows; numCols = cols;
+  grid = Array.from({length: rows}, () => Array.from({length: cols}, () => ''));
+  cursor = {r:0, c:0};
+  renderGrid();
+}
+
+function renderGrid(){
+  let html = '<tr><th class="corner"></th>';
+  for(let c=0;c<numCols;c++) html += `<th class="col-letter">${colLetter(c)}</th>`;
+  html += '</tr>';
+  for(let r=0;r<numRows;r++){
+    html += `<tr><td class="row-num">${r+1}</td>`;
+    for(let c=0;c<numCols;c++){
+      const val = grid[r][c] || '';
+      const isHeaderRow = r === 0 ? 'header-row' : '';
+      html += `<td class="cell ${isHeaderRow}" contenteditable="true" data-r="${r}" data-c="${c}">${escapeHtml(val)}</td>`;
+    }
+    html += '</tr>';
+  }
+  sheetTable.innerHTML = html;
+
+  // wire up manual edits
+  sheetTable.querySelectorAll('td.cell').forEach(td => {
+    td.addEventListener('blur', (e) => {
+      const r = parseInt(td.dataset.r), c = parseInt(td.dataset.c);
+      grid[r][c] = td.textContent;
+    });
+  });
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setCell(r, c, value, flash){
+  if(r >= numRows) growRows(r - numRows + 1);
+  if(c >= numCols) growCols(c - numCols + 1);
+  grid[r][c] = value;
+  const td = sheetTable.querySelector(`td.cell[data-r="${r}"][data-c="${c}"]`);
+  if(td){
+    td.textContent = value;
+    if(flash){
+      td.classList.remove('voice-filled');
+      void td.offsetWidth;
+      td.classList.add('voice-filled');
+    }
+  }
+}
+
+function growRows(n){
+  for(let i=0;i<n;i++){
+    grid.push(Array.from({length: numCols}, () => ''));
+    numRows++;
+  }
+  renderGrid();
+}
+function growCols(n){
+  for(let i=0;i<n;i++){
+    grid.forEach(row => row.push(''));
+    numCols++;
+  }
+  renderGrid();
+}
+
+/* ===================== VOICE COMMAND PARSER ===================== */
+function processCommand(raw){
+  const text = raw.toLowerCase().trim();
+  setTranscript(raw);
+
+  // universal stop
+  if(/\b(stop|done|exit|that'?s all|finish)\b/.test(text)){
+    setMode('idle', 'Idle — tap the mic to start');
+    speak("Stopped.");
+    return;
+  }
+
+  if(mode === 'title'){
+    handleTitleDictation(raw);
+    return;
+  }
+  if(mode === 'fill'){
+    if(/\bnext row\b/.test(text)){
+      cursor.r++; cursor.c = 0;
+      speak(`Row ${cursor.r+1}.`);
+      return;
+    }
+    handleFillDictation(raw);
+    return;
+  }
+
+  // create table
+  if(/create( a| an)? table/.test(text)){
+    const rowsMatch = text.match(/(\d+|\w+)\s*rows?/);
+    const colsMatch = text.match(/(\d+|\w+)\s*col(umn)?s?/);
+    let r = rowsMatch ? (parseInt(rowsMatch[1]) || wordNums[rowsMatch[1]]) : null;
+    let c = colsMatch ? (parseInt(colsMatch[1]) || wordNums[colsMatch[1]]) : null;
+    if(r && c){
+      initGrid(r, c);
+      setMode('idle', `Table ready — ${r} × ${c}`);
+      speak(`Table created with ${r} rows and ${c} columns. Say "start titles" to name your columns.`);
+    } else {
+      initGrid(5, 4);
+      setMode('idle', 'Table ready — 5 × 4 (default)');
+      speak(`I made a default table with 5 rows and 4 columns. Say "start titles" to name your columns, or tell me the size you want next time, like create table 6 rows 3 columns.`);
+    }
+    return;
+  }
+
+  // start titles
+  if(/(start titles|name the columns|add titles|set titles)/.test(text)){
+    if(numRows === 0){ speak("Create a table first."); return; }
+    cursor = {r:0, c:0};
+    setMode('title', `Naming column A · say each title`);
+    speak("Okay, tell me each column title, one at a time.");
+    return;
+  }
+
+  // start filling
+  if(/(start filling|fill data|enter data|start entering)/.test(text)){
+    if(numRows === 0){ speak("Create a table first."); return; }
+    cursor = {r: numRows > 1 ? 1 : 0, c:0};
+    setMode('fill', `Filling row ${cursor.r+1}, column ${colLetter(cursor.c)}`);
+    speak("Go ahead, tell me the values one by one. Say next row to move down early.");
+    return;
+  }
+
+  // add row / column
+  if(/add (a )?row/.test(text)){ growRows(1); speak("Row added."); return; }
+  if(/add (a )?column/.test(text)){ growCols(1); speak("Column added."); return; }
+
+  // go to cell
+  const cellMatch = text.match(/go to cell ([a-z]+)\s*(\d+)/);
+  if(cellMatch){
+    const col = lettersToIndex(cellMatch[1]);
+    const row = parseInt(cellMatch[2]) - 1;
+    cursor = {r: row, c: col};
+    if(row >= numRows) growRows(row - numRows + 1);
+    if(col >= numCols) growCols(col - numCols + 1);
+    const td = sheetTable.querySelector(`td.cell[data-r="${row}"][data-c="${col}"]`);
+    if(td) td.focus();
+    speak(`At cell ${cellMatch[1].toUpperCase()}${cellMatch[2]}.`);
+    return;
+  }
+
+  // chart commands
+  if(/(compare|show|chart|graph|trend|profit|loss|sales)/.test(text)){
+    handleChartCommand(text);
+    return;
+  }
+
+  speak("Sorry, I didn't catch that as a command.");
+}
+
+function lettersToIndex(letters){
+  let n = 0;
+  for(const ch of letters.toUpperCase()){
+    n = n * 26 + (ch.charCodeAt(0) - 64);
+  }
+  return n - 1;
+}
+
+function handleTitleDictation(raw){
+  setCell(0, cursor.c, raw.trim(), true);
+  speak(`Column ${colLetter(cursor.c)}: ${raw}.`);
+  cursor.c++;
+  if(cursor.c >= numCols){
+    setMode('idle', 'All titles set');
+    speak("All columns are titled. Say start filling to enter your data.");
+    cursor = {r: numRows > 1 ? 1 : 0, c:0};
+  } else {
+    setMode('title', `Naming column ${colLetter(cursor.c)} · say next title`);
+  }
+}
+
+function handleFillDictation(raw){
+  setCell(cursor.r, cursor.c, raw.trim(), true);
+  cursor.c++;
+  if(cursor.c >= numCols){
+    cursor.c = 0;
+    cursor.r++;
+    if(cursor.r >= numRows) growRows(1);
+  }
+  setMode('fill', `Filling row ${cursor.r+1}, column ${colLetter(cursor.c)}`);
+}
+
+/* ===================== CHART LOGIC ===================== */
+function handleChartCommand(text){
+  if(numRows < 2 || numCols < 2){ speak("I need a table with data first."); return; }
+  const headers = grid[0].map(h => (h||'').toLowerCase());
+  const matchedCols = [];
+  headers.forEach((h, idx) => {
+    if(h && text.includes(h)) matchedCols.push(idx);
+  });
+
+  if(matchedCols.length === 0){
+    speak("I couldn't find a column matching that in your table.");
+    return;
+  }
+
+  const labelColIdx = 0;
+  const labels = [];
+  for(let r=1;r<numRows;r++){
+    labels.push(grid[r][labelColIdx] || `Row ${r}`);
+  }
+
+  const datasets = matchedCols.slice(0,2).map((colIdx, i) => {
+    const values = [];
+    for(let r=1;r<numRows;r++){
+      const v = parseFloat(grid[r][colIdx]);
+      values.push(isNaN(v) ? 0 : v);
+    }
+    return {
+      label: grid[0][colIdx] || `Column ${colLetter(colIdx)}`,
+      data: values,
+      backgroundColor: i === 0 ? '#3C8B6D' : '#E8A33D',
+      borderColor: i === 0 ? '#3C8B6D' : '#E8A33D',
+      borderRadius: 6,
+      fill: false,
+      tension: 0.3
+    };
+  });
+
+  const isTrend = /trend/.test(text);
+  const chartType = isTrend ? 'line' : 'bar';
+
+  renderChart(chartType, labels, datasets, matchedCols.map(i => grid[0][i]).join(' vs '));
+
+  // insight
+  const primaryValues = datasets[0].data;
+  const last = primaryValues[primaryValues.length-1];
+  const prev = primaryValues.length > 1 ? primaryValues[primaryValues.length-2] : last;
+  const change = prev !== 0 ? (((last-prev)/Math.abs(prev))*100).toFixed(1) : 0;
+  const direction = change >= 0 ? 'up' : 'down';
+  document.getElementById('chartInsight').textContent =
+    `${datasets[0].label}: latest value ${last}, ${direction} ${Math.abs(change)}% versus the previous entry.`;
+
+  speak(`Here's the chart. ${datasets[0].label} is ${direction} ${Math.abs(change)} percent compared to the previous entry.`);
+}
+
+function renderChart(type, labels, datasets, title){
+  const card = document.getElementById('chartCard');
+  card.style.display = 'block';
+  document.getElementById('chartTitle').textContent = title;
+  const ctx = document.getElementById('chartCanvas').getContext('2d');
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: type,
+    data: { labels, datasets },
+    options: {
+      responsive:true,
+      plugins:{ legend:{ labels:{ color:'#2A2620' } } },
+      scales:{
+        x:{ ticks:{ color:'#6b6455' }, grid:{ color:'#e8e2d2' } },
+        y:{ ticks:{ color:'#6b6455' }, grid:{ color:'#e8e2d2' } }
+      }
+    }
+  });
+  card.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ===================== SPEECH RECOGNITION ===================== */
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+
+if(!SpeechRecognition){
+  document.getElementById('browserWarning').style.display = 'block';
+} else {
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.lang = 'en-IN';
+
+  recognition.onresult = (event) => {
+    const last = event.results[event.results.length - 1];
+    const transcript = last[0].transcript;
+    processCommand(transcript);
+  };
+
+  recognition.onerror = (e) => {
+    console.warn('Speech recognition error', e.error);
+  };
+
+  recognition.onend = () => {
+    if(listening){ recognition.start(); } // keep continuous
+  };
+}
+
+micBtn.addEventListener('click', () => {
+  if(!recognition){ alert('Voice recognition needs Chrome browser.'); return; }
+  listening = !listening;
+  if(listening){
+    micWrap.classList.add('listening');
+    modeLabel.textContent = mode === 'idle' ? 'Listening...' : modeLabel.textContent;
+    recognition.start();
+  } else {
+    micWrap.classList.remove('listening');
+    recognition.stop();
+    setMode('idle', 'Idle — tap the mic to start');
+  }
+});
+
+/* ===================== MANUAL TOOLBAR ===================== */
+document.getElementById('createBtn').addEventListener('click', () => {
+  const r = parseInt(document.getElementById('rowsInput').value) || 5;
+  const c = parseInt(document.getElementById('colsInput').value) || 4;
+  initGrid(r, c);
+});
+document.getElementById('addRowBtn').addEventListener('click', () => growRows(1));
+document.getElementById('addColBtn').addEventListener('click', () => growCols(1));
+document.getElementById('clearBtn').addEventListener('click', () => {
+  initGrid(numRows || 5, numCols || 4);
+  document.getElementById('chartCard').style.display = 'none';
+});
+
+/* ===================== INIT ===================== */
+initGrid(5, 4);
+grid[0] = ['Month','Sales','Profit','Region'];
+renderGrid();
+</script>
+
+</body>
+</html>
